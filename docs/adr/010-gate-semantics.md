@@ -1,6 +1,6 @@
 # ADR-010: Gates with four outcomes where missing never passes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

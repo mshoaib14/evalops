@@ -1,6 +1,6 @@
 # ADR-009: Baselines with explicit compatibility and paired statistics
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

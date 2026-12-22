@@ -16,7 +16,7 @@ the ones installed without extras. Adapter APIs were read from the published whe
 | httpx | 0.29.0 | BSD-3-Clause | 4 | HTTP adapter, SDK, providers |
 | jsonschema | 4.26.0 | MIT | 4 | Structured output and argument checks |
 | jinja2 | 3.1.6 | BSD | 1 | HTML and Markdown reports |
-| opentelemetry-sdk | 1.46.2 | Apache-2.0 | 3 | Own telemetry |
+| opentelemetry-proto | 1.46.2 | Apache-2.0 | 1 | Decoding OTLP protobuf trace exports |
 | openinference-semantic-conventions | 0.1.48 | Apache-2.0 | 0 | Attribute names when mapping Phoenix-style spans |
 
 All support Python 3.12 and 3.13. The project targets 3.13, minimum 3.12.
@@ -60,4 +60,7 @@ report is reproducible, and tested against `scipy` 1.18.1 (dev dependency only).
 ## PII detection
 
 presidio-analyzer 2.2.366 (MIT) needs a spaCy model download. The first release ships pattern-based
-redaction (emails, phone numbers, keys, tokens) in the core and Presidio as an optional extra. **Decision D6.**
+redaction (emails, phone numbers, keys, tokens) in the core. **Decision D6.**
+
+As built: the Presidio extra is not shipped. Pattern redaction covers secrets and contact details;
+names and addresses are not detected. See the threat model's decisions that carry risk.

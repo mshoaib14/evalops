@@ -1,6 +1,6 @@
 # ADR-005: Built-in evaluators in a versioned registry; no user code
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

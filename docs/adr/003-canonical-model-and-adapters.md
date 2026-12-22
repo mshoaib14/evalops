@@ -1,6 +1,6 @@
 # ADR-003: EvalOps' own evaluation model; outside frameworks as optional adapters
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

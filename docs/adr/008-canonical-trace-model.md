@@ -1,6 +1,6 @@
 # ADR-008: One canonical span tree, mapped from OTLP and the MCP hub
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

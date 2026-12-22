@@ -46,9 +46,10 @@ results with status `failed` or `error`. `FAILED` means the application did not 
 - Each stage commits before the next starts: the output snapshot is stored before any evaluator
   runs, and each evaluator's result is stored as it finishes. A restart loses at most the stage in flight.
 - A sweeper returns expired leases to the state allowed by the table above.
-- Concurrency is bounded three ways: per worker (task pool size), per experiment (suite setting),
-  and per organization and provider (counted active leases), so two experiments cannot exceed one
-  provider's rate limit together.
+- Concurrency is bounded two ways: per worker (`EVALOPS_WORKER_CONCURRENCY`) and per experiment
+  (`max_concurrency`, enforced inside `claim_runs` by counting the experiment's active leases).
+  A limit per organization and provider is not built; two experiments against one provider share
+  its rate limit and rely on the provider's 429 and the retry policy.
 - Results are unique on `(run, evaluator version, metric)`, so a re-run evaluator cannot write twice.
 
 ## Retries
