@@ -1,0 +1,71 @@
+# Local stack: PostgreSQL, the migration job, the API and one worker.
+#
+#   docker compose up --build
+#   docker compose run --rm api python scripts/create_organization.py "Acme" support-bot "Support bot"
+#   API docs  http://localhost:8000/docs
+
+name: evalops
+
+x-evalops: &evalops
+  image: evalops:local
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+
+x-runtime-env: &runtime-env
+  EVALOPS_ENVIRONMENT: development
+  # The examples are on the allowlist so they can run as server-side Python integrations.
+  EVALOPS_ALLOWED_PYTHON_TARGETS: '["examples.rag_regression.app:*","examples.mcp_agent.agents:*"]'
+  # Set this to your provider's JWKS URL to let people sign in; API keys work without it.
+  EVALOPS_AUTH_JWKS_URL: ${EVALOPS_AUTH_JWKS_URL:-}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: evalops
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/10-init-db.sql:ro
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres -d evalops]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    image: evalops:local
+    build: .
+    read_only: true
+    command: [alembic, upgrade, head]
+    environment:
+      EVALOPS_MIGRATION_DATABASE_URL: postgresql+asyncpg://evalops_owner:evalops_owner@postgres:5432/evalops
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  api:
+    <<: *evalops
+    environment:
+      <<: *runtime-env
+      EVALOPS_DATABASE_URL: postgresql+asyncpg://evalops_app:evalops_app@postgres:5432/evalops
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
+      interval: 5s
+      retries: 12
+
+  worker:
+    <<: *evalops
+    command: [python, -m, apps.worker.main]
+    environment:
+      <<: *runtime-env
+      EVALOPS_DATABASE_URL: postgresql+asyncpg://evalops_worker:evalops_worker@postgres:5432/evalops
+      # Judge and application credentials are read from EVALOPS_SECRET_<NAME>.
+      EVALOPS_SECRET_ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+volumes:
+  postgres-data:
