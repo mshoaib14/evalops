@@ -1,0 +1,55 @@
+# {{ report.name }}
+
+{{ report.cases }} cases · dataset `{{ report.dataset_checksum[:12] }}`{% if report.dataset_version %} (version {{ report.dataset_version }}){% endif %} · generated {{ report.generated_at.strftime("%d %b %Y %H:%M UTC") }}
+
+{% if report.gate %}
+**Gate {{ report.gate.gate }}: {{ report.gate.outcome.value }}** — {{ report.gate.reason }}
+
+| Rule | Metric | Observed | Threshold | Cases | Outcome | Why |
+|---|---|---|---|---|---|---|
+{% for rule in report.gate.rules %}
+| {{ rule.rule_id }} | {{ rule.metric }} | {{ rule.observed | number }} | {{ rule.threshold }} | {{ rule.sample }} | {{ rule.outcome.value }} | {{ rule.reason }} |
+{% endfor %}
+
+{% endif %}
+## Runs
+
+{% for status, count in report.runs.items() %}{{ status }} {{ count }}{% if not loop.last %} · {% endif %}{% endfor %}
+{% if report.judge_tokens %} · judge tokens {{ report.judge_tokens }}{% endif %}
+{% if report.estimated_cost_usd is not none %} · application cost ${{ report.estimated_cost_usd | number(4) }}{% endif %}
+
+
+## Metrics
+
+| Metric | Mean | Median | p95 | 95% interval | Passed | Failed | Errors | Skipped | Judge |
+|---|---|---|---|---|---|---|---|---|---|
+{% for row in report.metrics %}
+| {{ row.metric }} | {{ row.summary.mean | number }} | {{ row.summary.median | number }} | {{ row.summary.p95 | number }} | {% if row.interval %}{{ row.interval.low | number }} to {{ row.interval.high | number }}{% else %}n < 30{% endif %} | {{ row.passed }} | {{ row.failed }} | {{ row.errors }} | {{ row.skipped }} | {% if row.judge %}{{ row.judge }} ({{ row.judge_calibration.value if row.judge_calibration else "not calibrated" }}){% endif %} |
+{% endfor %}
+
+{% if report.comparison %}
+## Against the baseline
+
+| Metric | Baseline | Current | Change | 95% interval | Paired cases | Reading |
+|---|---|---|---|---|---|---|
+{% for row in report.comparison.metrics %}
+| {{ row.metric }} | {{ row.baseline.mean | number }} | {{ row.current.mean | number }} | {{ row.delta | number }} | {% if row.interval %}{{ row.interval.low | number }} to {{ row.interval.high | number }}{% else %}n < 30{% endif %} | {{ row.paired_cases }} | {{ row.direction.value }} |
+{% endfor %}
+
+{{ report.comparison.regressions | length }} case results went from passed to failed; {{ report.comparison.fixes | length }} were fixed.
+{% for change in report.comparison.regressions[:20] %}
+- `{{ change.case_key }}` {{ change.metric }}: {{ change.before.value }} → {{ change.after.value }}
+{% endfor %}
+
+{% endif %}
+{% if report.failures %}
+## Failures ({{ report.failures_total }}{% if report.failures_total > report.failures | length %}, first {{ report.failures | length }}{% endif %})
+
+| Case | Metric | Status | Reason |
+|---|---|---|---|
+{% for row in report.failures %}
+| {{ row.case_key }} | {{ row.metric }} | {{ row.status }} | {{ row.reason | replace("|", "\\|") | truncate(160) }} |
+{% endfor %}
+{% endif %}
+
+Evaluators: {{ report.evaluators | join(", ") }}
