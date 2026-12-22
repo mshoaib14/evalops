@@ -1,6 +1,6 @@
 # ADR-006: Judges as versioned configurations with calibration tracked separately
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

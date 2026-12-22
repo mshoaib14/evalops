@@ -1,0 +1,13 @@
+name: tidewater-help-v1
+dataset: cases.jsonl
+application:
+  kind: python
+  target: examples.rag_regression.app:answer_v1
+evaluators:
+  - name: rag.retrieval
+    version: 1.0.0
+    config: {k: 3}
+  - name: rag.citations
+    version: 1.0.0
+  - name: general.required_points
+    version: 1.0.0

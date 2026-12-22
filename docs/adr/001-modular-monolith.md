@@ -1,6 +1,6 @@
 # ADR-001: A modular monolith with separate API and worker processes
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

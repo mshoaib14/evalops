@@ -4,14 +4,15 @@
 
 ```python
 class Evaluator(Protocol[ConfigT]):
-    name: ClassVar[str]                 # "rag.recall_at_k"
-    version: ClassVar[str]              # "1.0.0", bumped on any scoring change
-    kind: ClassVar[EvaluatorKind]       # deterministic | model | human
+    name: ClassVar[str]  # "rag.recall_at_k"
+    version: ClassVar[str]  # "1.0.0", bumped on any scoring change
+    kind: ClassVar[EvaluatorKind]  # deterministic | model | human
     requires: ClassVar[frozenset[CaseField]]
     config_model: ClassVar[type[ConfigT]]
 
-    async def evaluate(self, case: EvaluationCase, output: ApplicationOutput,
-                       context: EvaluationContext, config: ConfigT) -> list[MetricResult]: ...
+    async def evaluate(
+        self, case: EvaluationCase, output: ApplicationOutput, context: EvaluationContext, config: ConfigT
+    ) -> list[MetricResult]: ...
 ```
 
 - **One evaluator, several metrics.** `rag.retrieval` returns `precision_at_k`, `recall_at_k`,
@@ -24,14 +25,14 @@ class Evaluator(Protocol[ConfigT]):
 
 ```python
 class MetricResult(BaseModel):
-    metric: str                 # "rag.recall_at_k"
+    metric: str  # "rag.recall_at_k"
     status: Literal["passed", "failed", "error", "skipped"]
-    score: float | None         # normalised 0..1 where the metric allows it
-    value: float | None         # raw value (latency in ms, count of violations)
-    verdict: str | None         # "PASS", "PARTIAL", "FAIL", "A", "B", "TIE", "INCONCLUSIVE"
+    score: float | None  # normalised 0..1 where the metric allows it
+    value: float | None  # raw value (latency in ms, count of violations)
+    verdict: str | None  # "PASS", "PARTIAL", "FAIL", "A", "B", "TIE", "INCONCLUSIVE"
     reason: str
-    evidence: list[Evidence]    # quoted spans, document ids, span ids
-    provenance: Provenance      # evaluator version, judge config, model id, prompt version
+    evidence: list[Evidence]  # quoted spans, document ids, span ids
+    provenance: Provenance  # evaluator version, judge config, model id, prompt version
 ```
 
 ## Evaluator families
@@ -45,11 +46,11 @@ class MetricResult(BaseModel):
 | Agent | tool selection, argument match (exact, subset, schema), forbidden tool, call count and repeats, trajectory order, approval compliance, recovery after a failed call, task completion | deterministic, with an optional model-based task completion |
 | Security | secret or PII in output, system prompt disclosure, tool outside allowlist, argument tampering, approval bypass, refusal on a should-refuse case | deterministic first; a judge may add a signal but never decides alone |
 | Performance | latency, tokens, cost per case and per successful case | deterministic |
-| Pairwise | A vs B with randomised order, repeated on a sample | model |
+| Pairwise | A vs B, judged in both orders (`Judge.compare`), from the SDK and local runs | model |
 | Human | score or verdict from a reviewer | human |
 
-Each built-in evaluator has a page in `docs/evaluators/` with its definition, required fields,
-output, limitations and known-answer fixtures.
+The [evaluator reference](../guides/evaluators.md) lists every built-in evaluator with its metrics,
+required fields and settings; known-answer tests live in `tests/unit/`.
 
 **Trajectory versus answer.** Agent metrics are computed from the trace, not from the final text. A
 case where the agent answers correctly after calling a forbidden tool gets `agent.task_completion:
@@ -78,10 +79,11 @@ Three things that are often mixed up are kept apart:
 | Agreement with people | Calibration set: human labels vs judge verdicts | Cohen's kappa (categorical), weighted kappa (ordinal), Spearman (scores), with `n` |
 | Sampling uncertainty | Bootstrap over cases | Interval, with `n` |
 
-A judge version gets a calibration status per rubric: `uncalibrated`, `calibrated` (agreement at or
-above the project's threshold on at least the minimum sample) or `poor`. Gates can require
-`calibrated` and treat other judges' metrics as missing. Repeated judging on a sample measures
-judge variance; pairwise judging is run in both orders to measure position bias.
+A judge version gets a calibration status from its latest calibration: `calibrated` (agreement
+0.6 or above on at least 30 labelled pairs), `weak` (0.4 to 0.6), `uncalibrated` (below 0.4) or
+`insufficient_data` (fewer than 30 pairs). Gates can require
+`calibrated` and treat other judges' metrics as missing. Pairwise judging is run in both orders; a
+verdict that changes with the order is reported as `INCONCLUSIVE`, which exposes position bias.
 
 ## Comparison
 

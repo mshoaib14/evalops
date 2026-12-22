@@ -62,6 +62,6 @@ arguments and output, status, duration, policy decision and approval state.
 | `policy_decision.effect` | `tool.policy` (`allow`, `require_approval`, `deny`) |
 | `started_at`, `completed_at`, `duration_ms` | timing |
 
-Needed on the hub first: a `correlation_id` filter on `GET /api/v1/executions` (today it filters by
-status only). Without it the adapter falls back to OTLP spans exported by the hub, which carry
-`tool`, `server`, `execution_id` and `correlation_id` attributes.
+The hub's `GET /api/v1/executions` filters by status only, so the adapter reads the latest 200
+executions and matches the correlation id itself. OTLP spans exported by the hub, which carry `tool`,
+`server`, `execution_id` and `correlation_id` attributes, are ingested through the OTLP route.

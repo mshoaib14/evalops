@@ -1,11 +1,11 @@
 # ADR-007: Case-level stages with no automatic retry of unsafe side effects
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context
 
-An agent under test may write to outside systems (spec Demo 2: a GitHub issue through the MCP
+An agent under test may write to outside systems (the spec's MCP agent scenario: a GitHub issue through the MCP
 hub). A worker crash during that call leaves the outcome unknown.
 
 ## Options

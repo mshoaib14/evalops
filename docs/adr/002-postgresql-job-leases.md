@@ -1,6 +1,6 @@
 # ADR-002: PostgreSQL leases on run rows instead of a separate queue
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ report.name }} · EvalOps</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; color: #1f2328; padding: 0 1rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; }
+  th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #d0d7de; vertical-align: top; }
+  th { background: #f6f8fa; font-weight: 600; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .muted { color: #59636e; }
+  .outcome { display: inline-block; padding: .15rem .6rem; border-radius: 1rem; font-weight: 600; }
+  .PASSED { background: #dafbe1; } .FAILED { background: #ffebe9; } .INCONCLUSIVE { background: #fff8c5; } .ERROR { background: #ffebe9; }
+  .regressed { color: #cf222e; } .improved { color: #1a7f37; }
+</style>
+</head>
+<body>
+<h1>{{ report.name }}</h1>
+<p class="muted">{{ report.cases }} cases · dataset {{ report.dataset_checksum[:12] }} · generated {{ report.generated_at.strftime("%d %b %Y %H:%M UTC") }}</p>
+
+{% if report.gate %}
+<h2>Gate {{ report.gate.gate }} <span class="outcome {{ report.gate.outcome.value }}">{{ report.gate.outcome.value }}</span></h2>
+<p>{{ report.gate.reason }}</p>
+<table>
+<tr><th>Rule</th><th>Metric</th><th>Observed</th><th>Threshold</th><th>Cases</th><th>Outcome</th><th>Why</th></tr>
+{% for rule in report.gate.rules %}
+<tr><td>{{ rule.rule_id }}</td><td>{{ rule.metric }}</td><td class="n">{{ rule.observed | number }}</td><td class="n">{{ rule.threshold }}</td><td class="n">{{ rule.sample }}</td><td><span class="outcome {{ rule.outcome.value }}">{{ rule.outcome.value }}</span></td><td>{{ rule.reason }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+
+<h2>Metrics</h2>
+<table>
+<tr><th>Metric</th><th>Mean</th><th>Median</th><th>p95</th><th>95% interval</th><th>Passed</th><th>Failed</th><th>Errors</th><th>Skipped</th><th>Judge</th></tr>
+{% for row in report.metrics %}
+<tr><td>{{ row.metric }}</td><td class="n">{{ row.summary.mean | number }}</td><td class="n">{{ row.summary.median | number }}</td><td class="n">{{ row.summary.p95 | number }}</td>
+<td class="n">{% if row.interval %}{{ row.interval.low | number }} – {{ row.interval.high | number }}{% else %}<span class="muted">n &lt; 30</span>{% endif %}</td>
+<td class="n">{{ row.passed }}</td><td class="n">{{ row.failed }}</td><td class="n">{{ row.errors }}</td><td class="n">{{ row.skipped }}</td>
+<td>{% if row.judge %}{{ row.judge }} <span class="muted">({{ row.judge_calibration.value if row.judge_calibration else "not calibrated" }})</span>{% endif %}</td></tr>
+{% endfor %}
+</table>
+
+{% if report.comparison %}
+<h2>Against the baseline</h2>
+<table>
+<tr><th>Metric</th><th>Baseline</th><th>Current</th><th>Change</th><th>95% interval</th><th>Paired cases</th><th>Reading</th></tr>
+{% for row in report.comparison.metrics %}
+<tr><td>{{ row.metric }}</td><td class="n">{{ row.baseline.mean | number }}</td><td class="n">{{ row.current.mean | number }}</td><td class="n">{{ row.delta | number }}</td>
+<td class="n">{% if row.interval %}{{ row.interval.low | number }} – {{ row.interval.high | number }}{% else %}<span class="muted">n &lt; 30</span>{% endif %}</td>
+<td class="n">{{ row.paired_cases }}</td><td class="{{ row.direction.value }}">{{ row.direction.value }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+
+{% if report.failures %}
+<h2>Failures <span class="muted">({{ report.failures_total }})</span></h2>
+<table>
+<tr><th>Case</th><th>Metric</th><th>Status</th><th>Reason</th></tr>
+{% for row in report.failures %}
+<tr><td>{{ row.case_key }}</td><td>{{ row.metric }}</td><td>{{ row.status }}</td><td>{{ row.reason }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+<p class="muted">Evaluators: {{ report.evaluators | join(", ") }}</p>
+</body>
+</html>

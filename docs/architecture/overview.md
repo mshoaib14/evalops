@@ -83,51 +83,40 @@ engine runs in a developer's process against a JSONL file.
 
 ## Repository structure
 
-Modules are created when a milestone needs them, not ahead of time.
-
 ```text
 evalops/
   apps/
-    api/                    uvicorn entry point
-    worker/                 worker entry point
+    api/  worker/           process entry points
   src/evalops/
-    core/                   settings, errors, logging, constants
-    domain/                 models and state machines, no I/O
-      datasets/  experiments/  evaluation/  traces/  gates/  projects/
+    core/                   settings, errors, logging, constants, redaction, state machine
+    domain/                 datasets, experiments, evaluation, traces, gates, access (no I/O)
     evaluation/
-      engine/               runs evaluators on one case
-      metrics/
-        deterministic/  rag/  agent/  security/
-      judges/               judge protocol, prompts, verdict parsing
-      calibration/          agreement statistics
-      comparison/           baselines, paired statistics
-      gates/                rule evaluation
-    adapters/
-      applications/         http, python callable
-      tracing/              otlp mapping, trace submission
-      mcp/                  MCP Integration Hub executions
-      frameworks/           langchain, llamaindex (extras)
-      evaluators/           ragas, deepeval (extras)
-    providers/              anthropic, openai-compatible (extras)
-    application/            services that combine the above
-    infrastructure/
-      database/             models, sessions, repositories, leases
-      telemetry/
-    security/               tokens, api keys, redaction, egress checks
-    api/                    routes, schemas, errors
-    reports/                renderers
-    sdk/                    typed client
+      engine/               evaluator contract, registry, runner
+      metrics/              general, rag, agent, security, performance, model-based
+      judges/               providers, prompts, rubrics, verdict parsing, budgets
+      calibration.py  statistics.py  compare.py  gating.py  results.py  execution.py
+    adapters/               http, python callable, recorded outputs, retrievers, traced apps
+    integrations/           Ragas and DeepEval metrics as evaluators (local runs)
+    traces/                 OTLP mapping, MCP hub executions
+    application/            services: catalog, datasets, experiments, quality, traces, bootstrap
+    infrastructure/database models and sessions
+    security/               tokens, API keys, scopes, egress guard
+    worker/                 claim loop, run processor, budgets
+    api/                    routes, views, middleware, errors
+    reporting/              JSON, CSV, Markdown and HTML renderers
+    local/                  suite files and the in-process runner
+    sdk/                    typed HTTP client
     cli/                    typer commands
-  migrations/
-  tests/
-    unit/  integration/  contract/  security/  e2e/  fixtures/
+  migrations/               schema, row security, grants, claim and sweep functions
+  scripts/                  database init, organization bootstrap, example runs
+  tests/unit/  tests/integration/
   examples/
-    rag-regression/  mcp-agent/  github-actions/
+    rag_regression/  mcp_agent/  github-actions/
   docs/
 ```
 
-Changes from the specification's tree: `integrations/llm_providers` becomes `providers/`;
-`integrations/external_evaluators` moves under `adapters/evaluators/`, so there is one home for
-"code that talks to someone else's library"; `infrastructure/queue` and `storage` are dropped
-(leases live with the database, reports are rows plus rendered files); `domain/organizations` and
-`baselines` fold into `projects` and `experiments`, where their invariants are enforced.
+Changes from the specification's tree: providers live with the judges that use them; outside
+evaluation frameworks live in `integrations/`, so there is one home for code that wraps someone
+else's library; there is no queue or storage module (leases live in the database, reports are
+rendered from stored results); organizations and baselines fold into the services that enforce
+their rules.

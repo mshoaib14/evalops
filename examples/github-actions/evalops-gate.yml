@@ -1,0 +1,48 @@
+# Copy to .github/workflows/ in your application's repository.
+#
+# Runs the suite on every pull request and blocks the merge when the gate does not pass.
+# Exit codes: 0 PASSED, 1 FAILED, 2 INCONCLUSIVE, 3 ERROR. The report is posted to the job summary.
+
+name: Quality gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+
+      # Local mode: the suite runs inside the job against your app.
+      - name: Run the suite
+        env:
+          EVALOPS_ALLOWED_PYTHON_TARGETS: '["my_app.evaluation:*"]'
+          EVALOPS_SECRET_ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          uvx --from git+https://github.com/mshoaib14/evalops evalops run evals/suite.yaml -o results.json --report report.md
+
+      - name: Post the report
+        if: always()
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+  # Server mode instead: the experiment runs on your EvalOps deployment and the gate is evaluated there.
+  # The commit SHA is the idempotency key, so a re-run of the job reuses the same experiment.
+  #
+  # evaluate-on-server:
+  #   runs-on: ubuntu-latest
+  #   env:
+  #     EVALOPS_URL: https://evalops.example.com
+  #     EVALOPS_TOKEN: ${{ secrets.EVALOPS_API_KEY }}
+  #   steps:
+  #     - run: |
+  #         experiment=$(uvx --from git+https://github.com/mshoaib14/evalops evalops server experiment \
+  #           --project "$PROJECT" --suite "$SUITE" --dataset-version "$VERSION" --integration "$INTEGRATION" \
+  #           --idempotency-key "${{ github.sha }}" | cut -d' ' -f1)
+  #         uvx --from git+https://github.com/mshoaib14/evalops evalops server gate --project "$PROJECT" --gate "$GATE" --experiment "$experiment"

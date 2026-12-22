@@ -1,6 +1,6 @@
 # ADR-011: Row-level security for tenants; user tokens and project API keys for access
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context

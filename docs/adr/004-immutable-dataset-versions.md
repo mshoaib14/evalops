@@ -1,6 +1,6 @@
 # ADR-004: Immutable, content-addressed dataset versions
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## Context
@@ -17,7 +17,7 @@ immutability; spec §9 also requires retention.
 ## Decision
 
 Option 2. A version stores the SHA-256 of its canonical case JSON, its case count, parent version,
-change summary and author. Edits go through a draft that becomes a version on publish. Purge
+change summary and author. A new version is made from a parent version plus its changes (cases to add or replace, case keys to remove), in one request. Purge
 (retention or a deletion request) removes case payloads but keeps the version row, checksum and
 metadata, and marks dependent results `inputs_purged`.
 
@@ -30,3 +30,9 @@ if measured size requires it.
 ## Security and operations
 
 The runtime role has no `UPDATE` on case rows and a trigger refuses it. Purges are audited.
+
+## As built
+
+There is no draft state. A version is created whole, either from a full case list or from a parent
+version and its changes, and is immutable from the moment it exists. This removes a mutable table
+and a publish step, and every version is still traceable to its parent.
